@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-15
+
+### Added
+- Added repository guidelines for development, testing, and contributions in `AGENTS.md`.
+
+### Changed
+- Updated `rsa` to 0.10.0, `tokio` to 1.54.2, `serde` to 1.0.230, `serde_json` to 1.0.157, `clap` to 4.6.10, and `anyhow` to 1.0.105.
+- Replaced Renovate with Dependabot for weekly Cargo and GitHub Actions dependency updates.
+- Refreshed the pinned Rust toolchain action and updated `softprops/action-gh-release` to 3.0.5 and `actions/create-github-app-token` to 3.4.0.
+
+### Fixed
+- Fixed build errors caused by the `rsa` 0.10 API changes while preserving the existing 4096-bit RSA modulus limit for PEM conversion.
+- Passed the release tag explicitly as the formula version when publishing to Homebrew.
+
 ## [0.2.2] - 2026-10-22
 
 ### Security
