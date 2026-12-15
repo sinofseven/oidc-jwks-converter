@@ -39,6 +39,7 @@ jobs:
               "display_name": "oidc-jwks-converter",
               "file_name": "oidc-jwks-converter.rb",
               "class_name": "OidcJwksConverter",
+              "version": ${{ toJSON(github.event.release.tag_name) }},
               "description": "CLI tool to extract and convert OIDC public keys to PEM certificate format",
               "license": "MIT",
               "bin_name": "oidc-jwks-converter",
