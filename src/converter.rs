@@ -5,8 +5,8 @@
 //! エラーハンドリングも包含しています。
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use p256::{PublicKey as P256PublicKey, pkcs8::EncodePublicKey as P256EncodePublicKey};
-use rsa::{BigUint, RsaPublicKey, pkcs8::EncodePublicKey as RsaEncodePublicKey};
+use p256::PublicKey as P256PublicKey;
+use rsa::{BoxedUint, PublicKey as RsaPublicKey, pkcs8::EncodePublicKey};
 use thiserror::Error;
 
 use crate::jwks::Jwk;
@@ -42,10 +42,11 @@ fn convert_rsa(jwk: &Jwk) -> Result<String, ConversionError> {
     let n_bytes = URL_SAFE_NO_PAD.decode(n_b64)?;
     let e_bytes = URL_SAFE_NO_PAD.decode(e_b64)?;
 
-    let n = BigUint::from_bytes_be(&n_bytes);
-    let e = BigUint::from_bytes_be(&e_bytes);
+    let n = BoxedUint::from_be_slice_vartime(&n_bytes);
+    let e = BoxedUint::from_be_slice_vartime(&e_bytes);
 
-    let public_key = RsaPublicKey::new(n, e)?;
+    // Preserve the modulus size limits used before rsa 0.10.
+    let public_key = RsaPublicKey::new_with_size_limits(n, e, 0..=4096)?;
     let pem = public_key.to_public_key_pem(rsa::pkcs8::LineEnding::LF)?;
 
     Ok(pem)
@@ -113,6 +114,19 @@ mod tests {
         let pem = result.unwrap();
         assert!(pem.contains("-----BEGIN PUBLIC KEY-----"));
         assert!(pem.contains("-----END PUBLIC KEY-----"));
+    }
+
+    #[test]
+    fn test_convert_rsa_preserves_modulus_size_limits() {
+        let mut jwk = create_test_rsa_jwk();
+        jwk.n = Some(URL_SAFE_NO_PAD.encode([0xff; 64]));
+        assert!(convert_rsa(&jwk).is_ok());
+
+        jwk.n = Some(URL_SAFE_NO_PAD.encode([0xff; 513]));
+        assert!(matches!(
+            convert_rsa(&jwk),
+            Err(ConversionError::RsaError(rsa::Error::ModulusTooLarge))
+        ));
     }
 
     #[test]
